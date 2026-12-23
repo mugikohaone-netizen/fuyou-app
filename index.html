@@ -196,6 +196,30 @@ table.doc tr.t td{background:var(--gl);font-weight:700}
 .ast{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);padding:10px 0;font-size:.84rem;cursor:pointer}
 .ast small{display:block;font-size:.7rem;color:var(--muted);line-height:1.5}.ast .r{text-align:right;white-space:nowrap}
 @media print{#printArea .small table.doc{font-size:7.5pt}#printArea .small table.doc td,#printArea .small table.doc th{padding:1mm}}
+/* ===== 端末ごとの使い方 ===== */
+body:not(.office) .off{display:none!important}
+label.obtn{display:block}
+.bottom-nav{grid-template-columns:1fr 1.3fr 1fr}
+.office .bottom-nav{grid-template-columns:1fr 1.2fr 1fr 1fr 1fr}
+.mode{display:block;width:100%;text-align:left;border:2px solid var(--border);background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;color:var(--ink);cursor:pointer}
+.mode.on{border-color:var(--green);background:var(--gl)} .mode b{font-size:.88rem} .mode small{display:block;font-size:.74rem;color:var(--muted);margin-top:3px;line-height:1.5}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px} .filters>*{margin:0;min-width:0}
+#listBody{overflow-x:auto} table.list{min-width:680px} table.list tr{cursor:pointer} table.list small{display:block;color:var(--muted);font-size:.7rem} table.list td{white-space:nowrap} table.list td:nth-child(3),table.list td:nth-child(5){white-space:normal}
+@media screen and (min-width:900px){
+  .office{padding:0 0 30px 176px}
+  .office .bottom-nav{top:0;right:auto;width:176px;grid-template-columns:1fr;align-content:start;gap:4px;padding:18px 10px;border-top:none;border-right:1px solid var(--border);box-shadow:none}
+  .office .nav-item{display:flex;align-items:center;gap:10px;text-align:left;font-size:.86rem;padding:12px;border-radius:10px} .office .nav-item.active{background:var(--gl)} .office .nav-icon{margin:0}
+  .office .nav-report{padding:0;order:5}.office .nav-report-btn{flex-direction:row;gap:8px;font-size:.84rem;padding:12px}
+  .office #nav-settings{order:6}
+  .office .view{max-width:1320px;margin:0 auto}
+  .office #view-home.active,.office #taxBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}
+  .office #view-home.active>.col:last-child{padding-top:12px}
+  .office #view-settings.active{columns:2;column-gap:0} .office .settings-card{break-inside:avoid;margin:0 14px 14px} .office #view-settings{padding-top:14px}
+  .office .filters{grid-template-columns:140px 200px 1fr 110px}
+  .office table.list tr:hover td{background:#fbf6ee}
+  .office .modal-overlay{align-items:center;justify-content:center} .office .modal-sheet{max-width:560px;border-radius:20px} .office .mhandle{display:none}
+  .office .toast{bottom:30px}
+}
 </style></head><body>
 <div class="app-header">
   <h1>🏡 おうちのお仕事 収支メモ</h1>
@@ -207,7 +231,7 @@ table.doc tr.t td{background:var(--gl);font-weight:700}
   </div>
 </div>
 
-<div class="view active" id="view-home">
+<div class="view active" id="view-home"><div class="col">
   <div id="notices" style="padding-top:12px"></div>
   <div class="fuyou-card" id="fuyouCard" style="margin-top:0">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
@@ -229,8 +253,21 @@ table.doc tr.t td{background:var(--gl);font-weight:700}
   </div>
   <div class="slbl">記録を追加</div>
   <div class="entry-card" id="formCard"></div>
-  <div class="slbl">今月の記録（タップで修正）</div>
-  <div id="historyList"></div>
+  </div><div class="col"><div class="slbl">今月の記録（タップで修正）</div>
+  <div id="historyList"></div></div>
+</div>
+
+<div class="view" id="view-list">
+  <div class="ynav"><button onclick="changeYear(-1)" aria-label="前の年">‹</button><div id="listYear"></div><button onclick="changeYear(1)" aria-label="次の年">›</button></div>
+  <div class="tax-guide"><div class="tcard">
+    <div class="filters">
+      <select class="finput" aria-label="月" onchange="listQ.m=this.value;renderList()"><option value="">全部の月</option><option value="01">1月</option><option value="02">2月</option><option value="03">3月</option><option value="04">4月</option><option value="05">5月</option><option value="06">6月</option><option value="07">7月</option><option value="08">8月</option><option value="09">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option></select>
+      <select class="finput" aria-label="種別" onchange="listQ.t=this.value;renderList()"><option value="">全部の種別</option><option value="income">売上・雑収入</option><option value="misc">雑収入だけ</option><option value="cogs">仕入れ</option><option value="expense">経費</option><option value="move">お金の移動</option><option value="open">未入金・未払い</option><option value="nophoto">写真のない仕入れ・経費</option></select>
+      <input class="finput" type="search" placeholder="内容・取引先・金額で探す" oninput="listQ.s=this.value;renderList()">
+      <button class="obtn" onclick="csvList()">📄 CSV</button>
+    </div>
+    <div class="lead" id="listSum" style="margin:0 0 8px"></div><div id="listBody"></div>
+  </div></div>
 </div>
 
 <div class="view" id="view-tax">
@@ -239,12 +276,13 @@ table.doc tr.t td{background:var(--gl);font-weight:700}
 </div>
 
 <div class="view" id="view-settings">
+  <div class="settings-card"><h3>👥 この端末の使い方</h3><div id="modeBox"></div></div>
   <div class="settings-card"><h3>☁️ 外部保存（Cloudflare）</h3><div id="cloudBox"></div></div>
   <div class="settings-card">
     <h3>⚙️ 基本設定</h3>
     <div class="srow"><span>氏名</span><input class="sinput" id="sName" placeholder="山田 花子" onchange="saveSettings()"></div>
-    <div class="srow"><span>屋号</span><input class="sinput" id="sYago" onchange="saveBiz()"></div>
-    <div class="srow"><span>業種</span><input class="sinput" id="sGyo" onchange="saveBiz()"></div>
+    <div class="srow off"><span>屋号</span><input class="sinput" id="sYago" onchange="saveBiz()"></div>
+    <div class="srow off"><span>業種</span><input class="sinput" id="sGyo" onchange="saveBiz()"></div>
     <div class="srow"><span>パパの会社名</span><input class="sinput" id="sCompany" placeholder="○○株式会社" onchange="saveSettings()"></div>
     <div class="srow"><span>扶養上限（月額）</span><input class="sinput" type="number" inputmode="numeric" id="sLimit" onchange="saveSettings()"></div>
   </div>
@@ -252,9 +290,9 @@ table.doc tr.t td{background:var(--gl);font-weight:700}
   <div class="settings-card">
     <h3>📤 バックアップ</h3>
     <button class="obtn" onclick="exportBackup()">💾 写真ごとバックアップを保存</button>
-    <label class="obtn" style="display:block;text-align:center">📂 バックアップから戻す<input type="file" accept=".json,application/json" onchange="importBackup(event)"></label>
+    <label class="obtn off" style="text-align:center">📂 バックアップから戻す<input type="file" accept=".json,application/json" onchange="importBackup(event)"></label>
     <button class="obtn" onclick="exportCSV()">📊 今月のCSVを出力</button>
-    <button class="obtn danger" onclick="clearAll()">🗑️ 全部の記録を消す</button>
+    <button class="obtn danger off" onclick="clearAll()">🗑️ 全部の記録を消す</button>
   </div>
 </div>
 
@@ -265,7 +303,8 @@ table.doc tr.t td{background:var(--gl);font-weight:700}
 <div class="bottom-nav">
   <div class="nav-item active" id="nav-home" onclick="switchView('home')"><span class="nav-icon">🏠</span>ホーム</div>
   <div class="nav-report"><button class="nav-report-btn" onclick="openReport()"><span style="font-size:1.1rem">📋</span>月次レポート</button></div>
-  <div class="nav-item" id="nav-tax" onclick="switchView('tax')"><span class="nav-icon">📝</span>確定申告</div>
+  <div class="nav-item off" id="nav-list" onclick="switchView('list')"><span class="nav-icon">📒</span>記録一覧</div>
+  <div class="nav-item off" id="nav-tax" onclick="switchView('tax')"><span class="nav-icon">📝</span>確定申告</div>
   <div class="nav-item" id="nav-settings" onclick="switchView('settings')"><span class="nav-icon">⚙️</span>設定</div>
 </div>
 <script>
@@ -305,13 +344,17 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const newId=p=>p+Date.now().toString(36)+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(b=>b.toString(36)).join('');
 let toastT; function toast(s){const t=$('toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);}
 
+// ===== この端末の使い方（input=かんたん入力 / office=申告用）。端末ごとの設定で、同期しない =====
+let mode='input';const office=()=>mode==='office';
+
 // ===== 端末内の保存（IndexedDB。写真も入る） =====
 let idb;
-const openDB=()=>new Promise((ok,ng)=>{const r=indexedDB.open('fuyou_v4',1);
-  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'});};
-  r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error);r.onblocked=()=>ng(new Error('blocked'));});
+const openDB=()=>new Promise((ok,ng)=>{const r=indexedDB.open('fuyou_v4',2);
+  r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('recs',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'});}r.transaction.objectStore('photos').createIndex('dirty','dirty');};
+  r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result);};r.onerror=()=>ng(r.error);r.onblocked=()=>alert('アプリを更新しています。\nこのアプリを開いているほかのタブや画面を、すべて閉じてください。');});
 const rq=r=>new Promise((ok,ng)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error);});
 const all=s=>rq(idb.transaction(s).objectStore(s).getAll());
+const waiting=()=>rq(idb.transaction('photos').objectStore('photos').index('dirty').getAllKeys(1)); // 未送信の写真のID
 const get=(s,k)=>rq(idb.transaction(s).objectStore(s).get(k));
 function putMany(stores){ // {recs:[...],photos:[...],meta:[...]} を1回でまとめて書く
   return new Promise((ok,ng)=>{const names=Object.keys(stores),t=idb.transaction(names,'readwrite');
@@ -334,13 +377,19 @@ const biz=()=>({yago:'',gyoshu:'',...(recs.get('biz')?.data||{})});
 const filedOK=(...dates)=>{const y=[...new Set(dates.filter(Boolean).map(d=>+d.slice(0,4)))].filter(y=>yearData(y).filed);
   return !y.length||confirm(`${y.join('・')}年分は申告済みです。変えると申告書の数字と合わなくなります。\nそれでも変更しますか？`);};
 
+// ボタンを押している最中に画面を描き直すと、押した操作が消えるので待つ
+let pressing=false,drawLater=false;
+const release=()=>{pressing=false;if(drawLater)setTimeout(()=>{if(drawLater&&!pressing){drawLater=false;renderAll();}},0);};
+addEventListener('pointerdown',()=>{pressing=true;},true);for(const n of ['pointerup','pointercancel'])addEventListener(n,release,true);addEventListener('blur',e=>{if(e.target===window)release();});
+function drawSoon(){if(pressing){drawLater=true;setBadge();}else renderAll();}
 async function saveRecs(list,photos=[]){ // list:[{id,kind,data,deleted}]
   const now=Date.now();
   const out=list.map(r=>({id:r.id,kind:r.kind,data:r.data,deleted:!!r.deleted,updatedAt:Math.max(now,(recs.get(r.id)?.updatedAt||0)+1),dirty:1}));
+  // 同期と重なっても古い内容で上書きされないよう、先にメモリ上を新しくする
+  const before=out.map(r=>recs.get(r.id));out.forEach(r=>recs.set(r.id,r));
   try{await putMany(photos.length?{recs:out,photos}:{recs:out});}
-  catch(e){console.error(e);alert('⚠️ 保存できませんでした。\nスマホの空き容量を確認して、もう一度お試しください。\n（'+(e?.name||'エラー')+'）');return false;}
-  out.forEach(r=>recs.set(r.id,r));
-  renderAll();scheduleSync();return true;
+  catch(e){console.error(e);out.forEach((r,i)=>{if(recs.get(r.id)===r){if(before[i])recs.set(r.id,before[i]);else recs.delete(r.id);}});alert('⚠️ 保存できませんでした。\nスマホの空き容量を確認して、もう一度お試しください。\n（'+(e?.name||'エラー')+'）');return false;}
+  drawSoon();scheduleSync();return true;
 }
 
 // ===== 前の版（localStorage）からの引き継ぎ。前のデータは消さずに残す =====
@@ -387,6 +436,7 @@ function shrink(src){ // 写真を長辺1600px・軽いJPEGにする
 }
 
 // ===== 外部保存 =====
+let badKey=false; // 合言葉の間違いを繰り返すと、同じWi-Fiの別端末まで止まるため
 let syncing=null,again=false,syncT,lastErr='';
 const dirtyCount=()=>[...recs.values()].filter(r=>r.dirty).length;
 function setBadge(){
@@ -406,19 +456,20 @@ async function api(path,opt={},c=cloud){
   let r;try{r=await fetch(c.url+path,{...opt,headers:{Authorization:'Bearer '+c.key,...(opt.headers||{})}});}
   catch{throw new Error('保存先につながりません（電波、またはURLを確認してください）');}
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||`保存先エラー（${r.status}）`);
+  if(!r.ok)throw Object.assign(new Error(j.error||`保存先エラー（${r.status}）`),{status:r.status});
   return j;
 }
 function scheduleSync(ms=1200){clearTimeout(syncT);setBadge();if(cloud.url)syncT=setTimeout(()=>sync(),ms);}
 function sync(show){
   if(!cloud.url)return Promise.resolve(false);
   if(syncing){again=true;return syncing;}
-  syncing=(async()=>{try{await runSync();lastErr='';if(show)toast('☁️ 外部に保存しました');return true;}
-    catch(e){lastErr=e.message;if(show)alert('⚠️ '+e.message+'\n\n記録はこのスマホの中に残っています。');return false;}
+  if(badKey&&!show){setBadge();return Promise.resolve(false);}
+  syncing=(async()=>{try{await runSync();lastErr='';badKey=false;if(show)toast('☁️ 外部に保存しました');return true;}
+    catch(e){lastErr=e.message;if(e.status===401){badKey=true;lastErr='合言葉が違います。「外部保存を止める」を押して、正しい合言葉でつなぎ直してください';}if(show)alert('⚠️ '+e.message+'\n\n記録はこのスマホの中に残っています。');return false;}
     finally{syncing=null;await countPhotos();setBadge();renderCloud();if(again){again=false;scheduleSync(300);}}})();
   setBadge();return syncing;
 }
-async function countPhotos(){dirtyPhotos=(await all('photos')).filter(p=>p.dirty).length;}
+async function countPhotos(){dirtyPhotos=(await waiting()).length;}
 async function runSync(){
   let guard=0,changed=false;
   for(;;){
@@ -443,12 +494,17 @@ async function runSync(){
     if(!j.more&&![...recs.values()].some(r=>r.dirty))break;
     if(++guard>200)throw new Error('同期が終わりません');
   }
-  if(changed){loadSettings();renderAll();}
-  for(const p of (await all('photos')).filter(p=>p.dirty)){
+  if(changed)refresh();
+  for(const id of await waiting()){const p=await get('photos',id);if(!p)continue;
     await api('/api/photo/'+p.id,{method:'PUT',body:p.data});
     await putMany({photos:[{...p,dirty:0}]});
   }
 }
+// 入力途中の文字を消さないよう、欄から離れてから描き直す
+let stale=false;
+const typing=()=>{const e=document.activeElement;return !!e&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!!e.closest('#taxBody,#view-settings');};
+function refresh(){if(typing()){stale=true;return;}stale=false;loadSettings();renderAll();}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(stale)refresh();},0));
 async function getPhoto(id){
   const p=await get('photos',id);if(p)return p.data;
   if(!cloud.url)throw new Error('この端末に写真がありません');
@@ -465,12 +521,12 @@ async function connect(){
     const a=[...recs.values()].map(r=>({...r,dirty:1})),ph=(await all('photos')).map(p=>({...p,dirty:1}));
     await putMany({recs:a,photos:ph});a.forEach(r=>recs.set(r.id,r));
   }
-  cloud=c;await putMany({meta:[{k:'cloud',v:cloud}]});
+  cloud=c;badKey=false;await putMany({meta:[{k:'cloud',v:cloud}]});
   if(await sync())toast('✅ 外部保存を始めました');else alert('⚠️ '+lastErr);
 }
 async function disconnect(){
   if(!confirm('この端末の外部保存を止めますか？\n（記録は端末にも保存先にも残ります）'))return;
-  cloud={url:'',key:'',seq:0,last:0};lastErr='';await putMany({meta:[{k:'cloud',v:cloud}]});setBadge();renderCloud();
+  cloud={url:'',key:'',seq:0,last:0};lastErr='';badKey=false;await putMany({meta:[{k:'cloud',v:cloud}]});setBadge();renderCloud();
 }
 function renderCloud(){
   const el=$('cloudBox');if(!el||el.contains(document.activeElement)&&!cloud.url)return;
@@ -488,7 +544,7 @@ function renderCloud(){
 let curYear=new Date().getFullYear(),curMonth=new Date().getMonth()+1;
 let taxYear=curMonth<=3?curYear-1:curYear;
 function changeMonth(d){curMonth+=d;if(curMonth>12){curMonth=1;curYear++;}if(curMonth<1){curMonth=12;curYear--;}renderAll();}
-function changeYear(d){taxYear+=d;renderTax();}
+function changeYear(d){taxYear+=d;view==='list'?renderList():renderTax();}
 const mkey=()=>`${curYear}-${String(curMonth).padStart(2,'0')}`;
 const inMonth=()=>entries().filter(e=>e.date.startsWith(mkey()));
 const sum=(t,a)=>a.filter(e=>e.type===t).reduce((s,e)=>s+e.amount,0);
@@ -512,7 +568,7 @@ function renderFuyou(){
 const bagList=()=>entries().filter(e=>e.type==='cogs'&&e.name==='🛍️ 袋・包材');
 function renderNotices(){
   const b=bagList(),s=settings();let h='';
-  if(b.length&&!s.keepBags){const t=b.reduce((a,e)=>a+e.amount,0);
+  if(office()&&b.length&&!s.keepBags){const t=b.reduce((a,e)=>a+e.amount,0);
     h+=`<div class="notice"><b>🛍️ 袋・包材が「仕入れ」に入っています（${b.length}件・${yen(t)}）</b>「経費（消耗品費）」に移すのがおすすめです。その月の扶養の判定額は、移した分だけ上がります。
     <div class="nbtns"><button onclick="keepBags()">このまま</button><button class="go" onclick="moveBags()">経費に移す</button></div></div>`;}
   $('notices').innerHTML=h;
@@ -529,18 +585,18 @@ function formHTML(f,edit){
   const accs=ACC_LIST.includes(f.acc)||!f.acc?ACC_LIST:[...ACC_LIST,f.acc];
   const partners=[...new Set(entries().map(e=>e.partner).filter(Boolean))];
   const chips=(PRESETS[f.type]||[]).map((p,i)=>`<div class="chip${p[0]===f.name?' on':''}" style="${p[0]===f.name?'background:'+c[0]:''}" onclick="pick(${i})">${p[0]}</div>`).join('');
-  return `<div class="type-tabs" style="grid-template-columns:repeat(4,1fr)">${['income','cogs','expense','move'].map(t=>`<div class="type-tab" style="${t===f.type?`color:${COL[t][0]};background:${COL[t][1]};border-bottom-color:${COL[t][0]}`:''}" onclick="setType('${t}')"><span class="ti">${COL[t][2]}</span>${t==='move'?'移動':LABELS[t]}</div>`).join('')}</div>
+  return `<div class="type-tabs" style="grid-template-columns:repeat(${office()||f.type==='move'?4:3},1fr)">${['income','cogs','expense',...(office()||f.type==='move'?['move']:[])].map(t=>`<div class="type-tab" style="${t===f.type?`color:${COL[t][0]};background:${COL[t][1]};border-bottom-color:${COL[t][0]}`:''}" onclick="setType('${t}')"><span class="ti">${COL[t][2]}</span>${t==='move'?'移動':LABELS[t]}</div>`).join('')}</div>
   <div class="entry-body"><div class="hint-box" style="background:${c[1]};color:${f.type==='cogs'?'#1d4ed8':f.type==='expense'?'#8a4b06':c[0]}">${HINT[f.type]}</div>
   ${chips?`<div class="chips">${chips}</div>`:''}
   <div class="two"><div><label class="flabel">日付</label><input class="finput" type="date" value="${esc(f.date)}" onchange="draft.date=this.value"></div>
   ${f.type==='move'?`<div></div></div><div class="two"><div><label class="flabel">どこから</label><select class="finput" onchange="draft.from=this.value">${opts(place,f.from)}</select></div><div><label class="flabel">どこへ</label><select class="finput" onchange="draft.to=this.value">${opts(place,f.to)}</select></div></div>`
   :`<div><label class="flabel">${f.type==='income'?'受け取り方':'払い方'}</label><select class="finput" onchange="draft.pay=this.value">${opts(PAY,f.pay)}</select></div></div>`}
   <label class="flabel">金額（円）</label><input class="finput amtinput" style="font-size:1.5rem" type="number" inputmode="numeric" min="1" value="${esc(f.amount)}" placeholder="0" oninput="draft.amount=this.value">
-  ${f.type==='expense'?`<label class="flabel">申告書の科目（自動で選ばれます）</label><select class="finput" onchange="draft.acc=this.value">${accs.map(a=>`<option${a===f.acc?' selected':''}>${esc(a)}</option>`).join('')}</select>`:''}
-  ${f.type==='income'?`<label class="flabel">申告書の科目（自動で選ばれます）</label><select class="finput" onchange="draft.acc=this.value"><option value="売上高"${f.acc!=='雑収入'?' selected':''}>売上（商品を売ったお金）</option><option value="雑収入"${f.acc==='雑収入'?' selected':''}>雑収入（運搬・お手伝いの謝礼など）</option></select>`:''}
+  ${f.type==='expense'&&office()?`<label class="flabel">申告書の科目（自動で選ばれます）</label><select class="finput" onchange="draft.acc=this.value">${accs.map(a=>`<option${a===f.acc?' selected':''}>${esc(a)}</option>`).join('')}</select>`:''}
+  ${f.type==='income'&&office()?`<label class="flabel">申告書の科目（自動で選ばれます）</label><select class="finput" onchange="draft.acc=this.value"><option value="売上高"${f.acc!=='雑収入'?' selected':''}>売上（商品を売ったお金）</option><option value="雑収入"${f.acc==='雑収入'?' selected':''}>雑収入（運搬・お手伝いの謝礼など）</option></select>`:''}
   <input class="finput" value="${esc(f.note)}" maxlength="200" placeholder="メモ（任意）" oninput="draft.note=this.value">
   ${f.type!=='move'?`<input class="finput" list="plist" value="${esc(f.partner)}" maxlength="80" placeholder="${f.type==='income'?'売った相手・お店':f.type==='cogs'?'仕入れ先':'払った相手・お店'}（任意）" oninput="draft.partner=this.value"><datalist id="plist">${partners.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
-  ${f.type==='expense'?'':`<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:var(--muted);margin:0 0 12px"><input type="checkbox"${f.r8?' checked':''} onchange="draft.r8=this.checked"> 食品（消費税8％のもの）</label>`}`:''}
+  ${f.type==='expense'||!office()?'':`<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:var(--muted);margin:0 0 12px"><input type="checkbox"${f.r8?' checked':''} onchange="draft.r8=this.checked"> 食品（消費税8％のもの）</label>`}`:''}
   ${f.type!=='move'?`<div class="receipt-area"><div class="receipt-lbl">📷 レシート（任意）</div><div class="receipt-btns"><label class="rcam">📷 撮影<input type="file" accept="image/*" capture="environment" onchange="readPhoto(event)"></label><label class="rcam">🖼️ 選択<input type="file" accept="image/*" onchange="readPhoto(event)"></label></div>
   ${f.img?`<div class="rpreview"><img src="${esc(f.img)}" alt="レシート"><button class="rdel" onclick="dropPhoto()">✕</button></div>`:f.photo?`<div style="font-size:.76rem;margin-top:8px;color:var(--muted)">🧾 写真あり <button class="cp" onclick="showPhoto('${esc(f.photo)}')">見る</button> <button class="cp" onclick="dropPhoto()">外す</button></div>`:''}</div>`:''}
   <button class="addbtn" style="background:${c[0]}" onclick="submitForm()">${edit?'✅ 修正を保存する':c[2]+' '+LABELS[f.type]+'を記録する'}</button></div>`;
@@ -736,7 +792,7 @@ function renderTax(){
   const k=buildBooks(y),yd=k.yd,ck=checks(k),full=yd.deduct>10,L=lossPlan(k);let no=0;const N=()=>`<span class="no">${++no}</span>`;
   const q=(key,l,s)=>`<div class="q"><label for="y-${key}">${l}</label><small>${s}</small><input class="finput" id="y-${key}" type="number" inputmode="numeric" value="${yd[key]===null?'':yd[key]}" placeholder="未入力" onchange="setYear('${key}',this.value)"></div>`;
   const accs=Object.keys(k.acc);
-  $('taxBody').innerHTML=`
+  $('taxBody').innerHTML=`<div class="col">
   ${yd.filed?`<div class="tcard"><div class="state ${yd.filedIncome===k.p[45]?'ok':'ng'}" style="margin:0">${yd.filedIncome===k.p[45]?`📮 申告済み。申告書の所得 ${yen(yd.filedIncome)} と一致しています`:`🚨 申告済みですが、申告書の所得 ${yen(yd.filedIncome)} と今の計算 ${yen(k.p[45])} が違います`}</div></div>`:''}
   <div class="tcard"><h3>📊 ${y}年のまとめ</h3><div class="tsum">
     <div class="trow"><span>売上</span><span class="tval">${yen(k.sales+yd.home)}</span></div>${k.misc?`<div class="trow"><span>雑収入（運搬・お手伝いなど）</span><span class="tval">${yen(k.misc)}</span></div>`:''}<div class="trow"><span>売れた商品の仕入れ（原価）</span><span class="tval">${yen(k.p[6])}</span></div>
@@ -747,7 +803,7 @@ function renderTax(){
   <div class="tcard"><h3>${N()}年末の仕上げ</h3>
     ${q('closeInv','年末の在庫（仕入れ値で）','12月31日に売れ残っている商品・材料の金額。なければ 0')}
     ${q('home','家で使った商品','売り物を家で食べた・人にあげた分。ふつうの売値で（仕入れ値と売値の70％の、高いほうでもOK）')}
-    ${accs.length?`<div class="q"><label>仕事で使った割合（％）</label><small>スマホや車など、家でも使うものは仕事の分だけが経費です。走った距離や使った日数など、説明できる割合にします。</small>${accs.map((a,i)=>`<div class="pct"><span>${esc(a)}　<span style="color:var(--muted)">${yen(k.acc[a])}</span></span><input class="finput" type="number" inputmode="numeric" min="0" max="100" value="${yd.biz[a]??100}" onchange="setBiz(${i},this.value)" aria-label="${esc(a)}の割合">％</div>`).join('')}</div>`:''}
+    ${accs.length?`<div class="q"><label>仕事で使った割合（％）</label><small>スマホや車など、家でも使うものは仕事の分だけが経費です。走った距離や使った日数など、説明できる割合にします。</small>${accs.map((a,i)=>`<div class="pct"><span>${esc(a)}　<span style="color:var(--muted)">${yen(k.acc[a])}</span></span><input class="finput" id="biz-${i}" type="number" inputmode="numeric" min="0" max="100" value="${yd.biz[a]??100}" onchange="setBiz(${i},this.value)" aria-label="${esc(a)}の割合">％</div>`).join('')}</div>`:''}
     <div class="q"><label for="y-deduct">青色申告の控除額</label><small>65万円は、毎日の記録を複式簿記でつけ、貸借対照表を付けて、期限内にe-Taxで出す場合です。</small>
       <select class="finput" id="y-deduct" onchange="setYear('deduct',this.value)"><option value="10"${yd.deduct===10?' selected':''}>10万円（かんたんな記帳）</option><option value="55"${yd.deduct===55?' selected':''}>55万円（複式簿記・紙で提出）</option><option value="65"${yd.deduct===65?' selected':''}>65万円（複式簿記・e-Tax）</option></select>
       ${full&&!yd.filed?'<div class="twarn">「受け取り方・払い方」が実際と合っていること、下の残高が通帳や手元の現金と合っていることが前提です。</div>':''}</div>
@@ -760,6 +816,7 @@ function renderTax(){
 
   <div class="tcard"><h3>${N()}提出前チェック</h3>${ck.length?ck.map(([i,t])=>`<div class="ck"><i>${i}</i><div>${t}</div></div>`).join(''):'<div class="state ok" style="margin:0">✅ 気になる点はありません</div>'}</div>
 
+  </div><div class="col">
   <div class="tcard"><h3>${N()}青色申告決算書のデータ</h3><div class="lead">国税庁「確定申告書等作成コーナー」の青色申告決算書（一般用）に、この順で写します。「空欄」は、科目名も自分で入力する欄です。</div>
     <div class="dh">損益計算書</div>${plTable(k,true)}
     <div class="dh">月別の売上・仕入</div>${moTable(k,true)}
@@ -783,7 +840,7 @@ function renderTax(){
 
   <div class="tcard"><h3>${N()}e-Taxで提出</h3>
     ${[['作成コーナーを開く','<a href="https://www.keisan.nta.go.jp/" target="_blank" rel="noopener">確定申告書等作成コーナー</a>で「決算書・収支内訳書」を選び、青色申告決算書の「営業等所得」へ'],['損益計算書を写す','売上と仕入は月別、経費は科目ごと。減価償却は資産ごとに入力。計が上の表と同じか確認'],['控除額'+(full?'と貸借対照表':'')+'を入れる',`${yd.deduct}万円を選ぶ`+(full?'。貸借対照表も入力する':'')],['続けて申告書へ','所得金額は引き継がれます。給与や社会保険料などの控除はここで入力'],...(L.rows.length||L.newLoss?[['赤字の繰越を入れる','「前年からの繰越損失」の画面に、上の「残り」の金額を年ごとに入力。'+(L.newLoss||L.rows.some(r=>r.next)?'<b>第四表（損失申告用）が付いているか、送信前に必ず確認</b>':'')]]:[]),['マイナンバーカードで送信','送信後の「受付結果」と控えのPDFを保存']].map(([a,b],i)=>`<div class="tstep"><div class="snum">${i+1}</div><div class="sbody"><strong>${a}</strong><span>${b}</span></div></div>`).join('')}
-    <div class="twarn">このアプリの数字は申告の下書きです。迷う所は、税務署か青色申告会に確認してください。</div></div>`;
+    <div class="twarn">このアプリの数字は申告の下書きです。迷う所は、税務署か青色申告会に確認してください。</div></div></div>`;
 }
 async function fixCash(){const y=taxYear,n=-yearData(y).openCash;if(!(n>0))return;
   if(recs.get('fix-'+y)&&!recs.get('fix-'+y).deleted)return alert('すでに記録しています。残りの不足は、家計から出した日付で「移動」を記録してください。');
@@ -875,7 +932,7 @@ async function importBackup(ev){
     // バックアップにある記録のうち、今ないもの・消したもの・古いものだけ戻す
     const back=b.recs.filter(r=>okRec(r)&&!r.deleted).filter(r=>{const c=recs.get(r.id);return !c||c.deleted||c.updatedAt<r.updatedAt;});
     if(!confirm(`${back.length}件を戻します。今ある記録は消えません。よろしいですか？`))return;
-    const have=new Set((await all('photos')).map(p=>p.id)),ph=(b.photos||[]).filter(p=>okId(p?.id)&&!have.has(p.id)&&/^data:image\//.test(p.data)).map(p=>({id:p.id,data:p.data,dirty:1}));
+    const have=new Set(await rq(idb.transaction('photos').objectStore('photos').getAllKeys())),ph=(b.photos||[]).filter(p=>okId(p?.id)&&!have.has(p.id)&&/^data:image\//.test(p.data)).map(p=>({id:p.id,data:p.data,dirty:1}));
     if(await saveRecs(back,ph)){await countPhotos();setBadge();loadSettings();toast(`${back.length}件を戻しました`);}
   }catch(e){console.error(e);alert('このファイルは読み込めませんでした');}
 }
@@ -900,12 +957,33 @@ function loadSettings(){const s=settings();$('sName').value=s.name;$('sCompany')
 function saveBiz(){saveRecs([{id:'biz',kind:'biz',data:{...biz(),yago:$('sYago').value.trim(),gyoshu:$('sGyo').value.trim()}}]);}
 function saveSettings(){saveRecs([{id:'settings',kind:'settings',data:{...settings(),name:$('sName').value.trim(),company:$('sCompany').value.trim(),limit:Math.round(Number($('sLimit').value))||DEFAULT_LIMIT}}]);}
 let view='home';
-function switchView(v){view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.id==='nav-'+v));$('monthNav').style.display=v==='home'?'':'none';renderAll();scrollTo(0,0);}
+function applyMode(){document.body.classList.toggle('office',office());}
+async function setMode(m){mode=m;applyMode();await putMany({meta:[{k:'mode',v:m}]}).catch(()=>{});draft=blank();homeForm=draft;drawForm();switchView('settings');toast(m==='office'?'🖥️ 申告用に切り替えました':'📱 かんたん入力に切り替えました');}
+function renderMode(){$('modeBox').innerHTML=[['input','📱 かんたん入力','売上・仕入れ・経費の記録と、扶養チェックだけ'],['office','🖥️ 申告用','記録の一覧、確定申告、減価償却、書き出しまで全部']].map(([m,t,d])=>`<button class="mode${m===mode?' on':''}" onclick="setMode('${m}')" aria-pressed="${m===mode}"><b>${t}${m===mode?'　✓':''}</b><small>${d}</small></button>`).join('');}
+
+// ===== 記録の一覧（申告用） =====
+const listQ={t:'',m:'',s:''};
+function listRows(){const s=listQ.s.trim().toLowerCase();
+  return entries().filter(e=>e.date.startsWith(String(taxYear))&&(!listQ.m||e.date.slice(5,7)===listQ.m)
+    &&(!listQ.t||(listQ.t==='misc'?isMisc(e):listQ.t==='open'?e.pay==='later'&&!e.settle:listQ.t==='nophoto'?['cogs','expense'].includes(e.type)&&!e.photo:e.type===listQ.t))
+    &&(!s||[e.name,e.note,e.partner,e.acc,e.amount].join(' ').toLowerCase().includes(s)))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));}
+const accName=e=>e.type==='income'?(isMisc(e)?'雑収入':'売上高'):e.type==='cogs'?'仕入高':e.type==='expense'?e.acc:'—';
+function renderList(){
+  $('listYear').textContent=`令和${reiwa(taxYear)}年（${taxYear}年）`;
+  const a=listRows(),t=k=>yen(sum(k,a)),place={home:'家計',cash:'現金',bank:'口座',later:'あとで'};
+  $('listSum').innerHTML=`${a.length}件　売上・雑収入 <b>${t('income')}</b>　仕入れ <b>${t('cogs')}</b>　経費 <b>${t('expense')}</b>${yearData(taxYear).filed?'　<span class="tag">📮 申告済み</span>':''}`;
+  $('listBody').innerHTML=a.length?`<table class="doc list"><tr><th>日付</th><th>種別</th><th>内容</th><th>科目</th><th>取引先</th><th>払い方</th><th class="r">金額</th><th>写真</th></tr>${a.map(e=>`<tr onclick="editEntry('${esc(e.id)}')"><td>${esc(e.date.slice(5).replace('-','/'))}</td><td style="color:${COL[e.type][0]}">${LABELS[e.type]}</td><td>${esc(e.name)}${e.note&&e.note!==e.name?`<small>${esc(e.note)}</small>`:''}</td><td>${esc(accName(e))}</td><td>${esc(e.partner||'')}</td><td>${e.type==='move'?`${place[e.from]}→${place[e.to]}`:place[e.pay]+(e.pay==='later'?(e.settle?'（済）':'<span class="tag w">未</span>'):'')}</td><td class="r">${e.amount.toLocaleString()}</td><td>${e.photo?`<button class="cp" onclick="event.stopPropagation();showPhoto('${esc(e.photo)}')">🧾 見る</button>`:''}</td></tr>`).join('')}</table>`:'<div class="lead" style="margin:16px 0;text-align:center">当てはまる記録はありません</div>';
+}
+function csvList(){give(`記録一覧_${taxYear}.csv`,toCSV([['日付','種別','内容','科目','取引先','払い方','金額','メモ','レシート写真'],...listRows().map(e=>[e.date,LABELS[e.type],e.name,accName(e),e.partner||'',PAY[e.pay]||'',e.amount,e.note||'',e.photo?'あり':''])]));}
+
+function switchView(v){if(!office()&&(v==='tax'||v==='list'))v='home';view=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));document.querySelectorAll('.nav-item').forEach(e=>e.classList.toggle('active',e.id==='nav-'+v));$('monthNav').style.display=v==='home'?'':'none';renderAll();scrollTo(0,0);}
 function renderAll(){
   $('monthLabel').textContent=`令和${reiwa(curYear)}年 ${curMonth}月`;setBadge();
   if(view==='home'){renderNotices();renderFuyou();renderHistory();}
   if(view==='tax'){const y=scrollY,id=document.activeElement?.id;renderTax();scrollTo(0,y);if(id)$(id)?.focus({preventScroll:true});}
-  if(view==='settings'){renderCloud();renderTrash();}
+  if(view==='list')renderList();
+  if(view==='settings'){renderMode();renderCloud();renderTrash();}
 }
 async function start(){
   draft=blank();drawForm();
@@ -913,10 +991,12 @@ async function start(){
   catch(e){console.error(e);alert('⚠️ このブラウザでは記録を保存できません。\nプライベートモードをやめて、SafariかChromeで開いてください。');return;}
   (await all('recs')).forEach(r=>recs.set(r.id,r));cloud=(await get('meta','cloud'))?.v||cloud;
   let n=0;try{n=await migrate();}catch(e){console.error(e);alert('⚠️ 前の記録の引き継ぎに失敗しました。\n前の記録は消えていません。スマホの空き容量を確認して、開き直してください。');}
-  await countPhotos();loadSettings();renderAll();
+  mode=(await get('meta','mode'))?.v;if(!mode){mode=innerWidth>=900?'office':'input';await putMany({meta:[{k:'mode',v:mode}]}).catch(()=>{});}applyMode();draft=blank();homeForm=draft;drawForm();
+  await countPhotos();loadSettings();switchView(office()?'tax':'home');
   if(n)alert(`✅ これまでの記録 ${n}件を引き継ぎました。`);
   navigator.storage?.persist?.().catch(()=>{});
   sync();
+  setInterval(()=>{if(!document.hidden&&!syncing)sync();},60000);
   addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();else if(dirtyCount())sync();});
 }
 start();
